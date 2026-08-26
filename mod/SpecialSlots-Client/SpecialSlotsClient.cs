@@ -6,11 +6,11 @@ using static SpecialSlots_Client.Utilities.VersionChecker;
 
 namespace SpecialSlots_Client
 {
-    [BepInPlugin("com.jbs4bmx.specialslots", "SpecialSlots", "4.0.2")]
-    [BepInDependency("com.SPT.core", "4.0.0")]
+    [BepInPlugin("com.jbs4bmx.specialslots", "SpecialSlots", "4.1.3")]
+    [BepInDependency("com.SPT.core", "4.1.3")]
     public class SlotsPlugin : BaseUnityPlugin
     {
-        public const int TarkovVersion = 40087;
+        public const int TarkovVersion = 40743;
         public static SlotsPlugin Instance { get; private set; }
         public ConfigEntry<bool> Enable { get; private set; }
         public ConfigEntry<int> FramesToWait { get; private set; }

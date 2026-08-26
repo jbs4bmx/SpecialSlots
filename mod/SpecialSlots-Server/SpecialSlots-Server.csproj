@@ -1,33 +1,33 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net9.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <Platforms>AnyCPU;x64</Platforms>
-    <Version>4.0.2</Version>
-    <Copyright>Copyright © jbs4bmx 2025</Copyright>
+    <Version>4.1.3</Version>
+    <Copyright>Copyright © jbs4bmx 2025-2026</Copyright>
     <Title>Special Slots</Title>
   </PropertyGroup>
 
   <ItemGroup>
     <Reference Include="SemanticVersioning">
-      <HintPath>D:\SPT\SPT\SemanticVersioning.dll</HintPath>
+      <HintPath>T:\SPT\SPT_Runtime\SemanticVersioning.dll</HintPath>
     </Reference>
     <Reference Include="SPTarkov.Common">
-      <HintPath>D:\SPT\SPT\SPTarkov.Common.dll</HintPath>
+      <HintPath>T:\SPT\SPT_Runtime\SPTarkov.Common.dll</HintPath>
     </Reference>
     <Reference Include="SPTarkov.DI">
-      <HintPath>D:\SPT\SPT\SPTarkov.DI.dll</HintPath>
+      <HintPath>T:\SPT\SPT_Runtime\SPTarkov.DI.dll</HintPath>
     </Reference>
     <Reference Include="SPTarkov.Server.Assets">
-      <HintPath>D:\SPT\SPT\SPTarkov.Server.Assets.dll</HintPath>
+      <HintPath>T:\SPT\SPT_Runtime\SPTarkov.Server.Assets.dll</HintPath>
     </Reference>
     <Reference Include="SPTarkov.Server.Core">
-      <HintPath>D:\SPT\SPT\SPTarkov.Server.Core.dll</HintPath>
+      <HintPath>T:\SPT\SPT_Runtime\SPTarkov.Server.Core.dll</HintPath>
     </Reference>
     <Reference Include="System.IO.Hashing">
-      <HintPath>D:\SPT\SPT\System.IO.Hashing.dll</HintPath>
+      <HintPath>T:\SPT\SPT_Runtime\System.IO.Hashing.dll</HintPath>
     </Reference>
   </ItemGroup>
 

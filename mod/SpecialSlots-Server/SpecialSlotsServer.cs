@@ -1,42 +1,68 @@
-﻿using SPTarkov.DI.Annotations;
+﻿using SPTarkov.Common.Logger;
+using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.DI;
-using SPTarkov.Server.Core.Helpers;
+using SPTarkov.Server.Core.Helpers.Server;
 using SPTarkov.Server.Core.Models.Common;
+using SPTarkov.Server.Core.Models.Enums;
 using SPTarkov.Server.Core.Models.Spt.Mod;
-using SPTarkov.Server.Core.Models.Utils;
-using SPTarkov.Server.Core.Services;
+using SPTarkov.Server.Core.Models.Spt.Tables;
 using System.Reflection;
-
+using SPTarkov.Server.Core.Models.Eft.Common.Tables;
+using SPTarkov.Server.Core.Models.Spt.Config;
+using SPTarkov.Server.Core.Services.Modding.Custom;
+using System.Text.Json;
 
 namespace SpecialSlots_Server;
 
-public record ModMetadata : AbstractModMetadata
+public record ModMetadata : IModMetadata
 {
-    public override string ModGuid { get; init; } = "com.jbs4bmx.specialslots";
-    public override string Name { get; init; } = "ReadJsonConfigExample";
-    public override string Author { get; init; } = "SpecialSlots";
-    public override List<string>? Contributors { get; init; }
-    public override SemanticVersioning.Version Version { get; init; } = new("4.0.2");
-    public override SemanticVersioning.Range SptVersion { get; init; } = new("~4.0.0");
-    public override List<string>? Incompatibilities { get; init; }
-    public override Dictionary<string, SemanticVersioning.Range>? ModDependencies { get; init; }
-    public override string? Url { get; init; }
-    public override bool? IsBundleMod { get; init; }
-    public override string License { get; init; } = "MIT";
+    public string ModGuid { get; init; } = "com.jbs4bmx.specialslots";
+    public string Name { get; init; } = "SpecialSlots";
+    public string Author { get; init; } = "jbs4bmx";
+    public List<string>? Contributors { get; init; } = null;
+    public SemanticVersioning.Version Version { get; init; } = new("4.1.3");
+    public SemanticVersioning.Range SptVersion { get; init; } = new("~4.1.3");
+    public List<string>? Incompatibilities { get; init; } = null;
+    public Dictionary<string, SemanticVersioning.Range>? ModDependencies { get; init; } = null;
+    public string? Url { get; init; } = null;
+    public string License { get; init; } = "MIT";
+    public bool HasPrepatcher { get; init; } = false;
 }
 
-[Injectable(TypePriority = OnLoadOrder.PostDBModLoader + 1)]
-public class SpecialSlotsServer(
-    ISptLogger<SpecialSlotsServer> logger,
-    DatabaseService databaseService,
-    ModHelper modHelper) : IOnLoad
+[Injectable(TypePriority = OnLoadOrder.Preload + 1)]
+public class SpecialSlotsServer(SptLogger<SpecialSlotsServer> logger, TemplateTable templateTable, ModHelper modHelper) : IOnLoad
 {
-    public Task OnLoad()
+    public Task OnLoadAsync(CancellationToken cancellationToken)
     {
-        var pathToMod = modHelper.GetAbsolutePathToModFolder(Assembly.GetExecutingAssembly());
-        var config = modHelper.GetJsonDataFromFile<ModConfig>(pathToMod, "config.jsonc");
+        // Load mod config (supports .jsonc comments)
+        var pathToMod = System.IO.Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!;
+        var config = System.IO.Path.Combine(pathToMod, "config.jsonc");
 
-        var items = databaseService.GetItems();
+        ModConfig? ssConfig = null;
+        if (File.Exists(config))
+        {
+            try
+            {
+                // Parse with comment handling and deserialize
+                var raw = File.ReadAllText(config);
+                raw = System.Text.RegularExpressions.Regex.Replace(raw, @"/\*.*?\*/", string.Empty, System.Text.RegularExpressions.RegexOptions.Singleline);
+                raw = System.Text.RegularExpressions.Regex.Replace(raw, @"//.*?$", string.Empty, System.Text.RegularExpressions.RegexOptions.Multiline);
+                var opts = new JsonSerializerOptions { AllowTrailingCommas = true };
+                ssConfig = JsonSerializer.Deserialize<ModConfig>(raw, opts);
+            }
+            catch (Exception ex)
+            {
+                logger.Warning($"[SS] Failed to parse config.jsonc: {ex.Message}");
+            }
+        }
+
+        if (ssConfig == null)
+        {
+            logger.Warning("[SS] No config found or failed to parse 'config.jsonc'. Aborting SpecialSlots OnLoad.");
+            return Task.CompletedTask;
+        }
+
+        var items = templateTable.Items;
         const string svmId = "a8edfb0bce53d103d3f62b9b";
 
         List<MongoId> IdList = [];
@@ -45,12 +71,7 @@ public class SpecialSlotsServer(
         var altPockets = items.GetValueOrDefault(ItemTpl.POCKETS_1X4_TUE);
         var svmPockets = items.GetValueOrDefault(new MongoId(svmId));
 
-        if (config.AllItems is bool allitems && allitems)
-        {
-            allitems = config.AllItems;
-        }
-
-        if (allitems)
+        if (ssConfig.AllItems is bool ModAllItems && ModAllItems)
         {
             if (defaultPockets?.Properties?.Slots != null)
             {
@@ -101,7 +122,7 @@ public class SpecialSlotsServer(
         }
         else
         {
-            if (config.LimitedItems?.Meds is bool medical && medical)
+            if (ssConfig.LimitedItems?.Meds is bool medical && medical)
             {
                 IdList.AddRange([
                     "543be5664bdc2dd4348b4569",
@@ -112,7 +133,7 @@ public class SpecialSlotsServer(
                     "57864c8c245977548867e7f1"
                 ]);
             }
-            if (config.LimitedItems?.Firearms is bool firearms && firearms)
+            if (ssConfig.LimitedItems?.Firearms is bool firearms && firearms)
             {
                 IdList.AddRange([
                     "5447b5cf4bdc2d65278b4567",
@@ -128,7 +149,7 @@ public class SpecialSlotsServer(
                     "617f1ef5e8b54b0998387733"
                 ]);
             }
-            if (config.LimitedItems?.FoodAndDrink is bool foodanddrink && foodanddrink)
+            if (ssConfig.LimitedItems?.FoodAndDrink is bool foodanddrink && foodanddrink)
             {
                 IdList.AddRange([
                     "543be6674bdc2df1348b4569",
@@ -136,25 +157,25 @@ public class SpecialSlotsServer(
                     "5448e8d64bdc2dce718b4568"
                 ]);
             }
-            if (config.LimitedItems?.Throwables is bool throwables && throwables)
+            if (ssConfig.LimitedItems?.Throwables is bool throwables && throwables)
             {
                 IdList.AddRange([
                     "543be6564bdc2df4348b4568"
                 ]);
             }
-            if (config.LimitedItems?.BarterItems is bool barteritems && barteritems)
+            if (ssConfig.LimitedItems?.BarterItems is bool barteritems && barteritems)
             {
                 IdList.AddRange([
                     "5448eb774bdc2d0a728b4567"
                 ]);
             }
-            if (config.LimitedItems?.Maps is bool maps && maps)
+            if (ssConfig.LimitedItems?.Maps is bool maps && maps)
             {
                 IdList.AddRange([
                     "567849dd4bdc2d150f8b456e"
                 ]);
             }
-            if (config.LimitedItems?.SecureContainers is bool securecontainers && securecontainers)
+            if (ssConfig.LimitedItems?.SecureContainers is bool securecontainers && securecontainers)
             {
                 IdList.AddRange([
                     "59db794186f77448bc595262",
@@ -168,39 +189,39 @@ public class SpecialSlotsServer(
                     "64f6f4c5911bcdfe8b03b0dc"
                 ]);
             }
-            if (config.LimitedItems?.Containers is bool containers && containers)
+            if (ssConfig.LimitedItems?.Containers is bool containers && containers)
             {
                 IdList.AddRange([
                     "5795f317245977243854e041",
                     "5448e53e4bdc2d60728b4567"
                 ]);
             }
-            if (config.LimitedItems?.Rigs is bool rigs && rigs)
+            if (ssConfig.LimitedItems?.Rigs is bool rigs && rigs)
             {
                 IdList.AddRange([
                     "5448e5284bdc2dcb718b4567"
                 ]);
             }
-            if (config.LimitedItems?.Armors is bool armors && armors)
+            if (ssConfig.LimitedItems?.Armors is bool armors && armors)
             {
                 IdList.AddRange([
                     "5448e54d4bdc2dcc718b4568",
                     "57bef4c42459772e8d35a53b"
                 ]);
             }
-            if (config.LimitedItems?.RepairKits is bool repairkits && repairkits)
+            if (ssConfig.LimitedItems?.RepairKits is bool repairkits && repairkits)
             {
                 IdList.AddRange([
                     "616eb7aea207f41933308f46"
                 ]);
             }
-            if (config.LimitedItems?.CustomItems is bool customitems && customitems)
+            if (ssConfig.LimitedItems?.CustomItems is bool customitems && customitems)
             {
-                if (config.CustomIDsList != null)
+                if (ssConfig.CustomIDsList != null)
                 {
-                    //IdList.AddRange(config.CustomIDsList.Select(id => new MongoId(id)));
+                    //IdList.AddRange(ssConfig.CustomIDsList.Select(id => new MongoId(id)));
 
-                    foreach (var idStr in config.CustomIDsList)
+                    foreach (var idStr in ssConfig.CustomIDsList)
                     {
                         try
                         {
