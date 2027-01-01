@@ -1,8 +1,6 @@
-﻿using EFT;
-using EFT.InventoryLogic;
+﻿using EFT.InventoryLogic;
 using EFT.UI.DragAndDrop;
-using SPT.Reflection.Patching;
-using System.Collections;
+using SPTushonka.Reflection.Patching;
 using System.Reflection;
 
 namespace SpecialSlots_Client.Utilities
@@ -29,37 +27,29 @@ namespace SpecialSlots_Client.Utilities
             {
                 return;
             }
-            StaticManager.BeginCoroutine(SlotItemViewPatch.DoCoroutine1(__instance));
-            StaticManager.BeginCoroutine(SlotItemViewPatch.DoCoroutine2(__instance));
-        }
-
-        private static IEnumerator DoCoroutine1(SlotItemView __instance)
-        {
-            for (int i = 0; i < SlotsPlugin.Instance.FramesToWait.Value; i++)
+            var behaviour = __instance.gameObject.GetComponent<SlotsBehaviour>();
+            if (behaviour == null)
             {
-                yield return null;
+                behaviour = __instance.gameObject.AddComponent<SlotsBehaviour>();
             }
 
-            GeneratedGridsView generatedGridsView = __instance.transform.parent.GetComponentInChildren<GeneratedGridsView>();
+            var framesToWait = Math.Max(0, SlotsPlugin.Instance.FramesToWait.Value);
+            behaviour.Schedule(() => HideGeneratedGrids(__instance), framesToWait);
+            behaviour.Schedule(() => HideGridViews(__instance), framesToWait);
+        }
+
+        private static void HideGeneratedGrids(SlotItemView instance)
+        {
+            var generatedGridsView = instance.transform.parent.GetComponentInChildren<GeneratedGridsView>();
             if (generatedGridsView?.GameObject != null)
             {
                 generatedGridsView.GameObject.SetActive(false);
             }
         }
 
-        private static IEnumerator DoCoroutine2(SlotItemView __instance)
+        private static void HideGridViews(SlotItemView instance)
         {
-            for (int i = 0; i < SlotsPlugin.Instance.FramesToWait.Value; i++)
-            {
-                yield return null;
-            }
-
-            GridView[] gridViews = __instance.transform.parent.GetComponentsInChildren<GridView>();
-            if (gridViews == null || gridViews.Length == 0)
-            {
-                yield break;
-            }
-
+            var gridViews = instance.transform.parent.GetComponentsInChildren<GridView>();
             foreach (var grid in gridViews)
             {
                 if (grid?.GameObject != null)

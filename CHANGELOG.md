@@ -1,5 +1,15 @@
 # SPECIAL SLOTS CHANGE LOG
 
+
+## 🚧 31 December, 2026 - 5.0.0 (For SPT 5.0.0)
+Overview</br>
+Version update. Just updating to support SPTushonka's latest release.
+
+Update - Version support for SPT 5.0.0 and EFT 1.3.5.1.48982
+
+---
+---
+
 ## 🚧 24 August, 2026 - 4.1.3 (For SPT 4.1.3)
 Overview</br>
 Version update. Just updating to support SPTushonka's latest release.

@@ -1,15 +1,10 @@
 ﻿using SPTarkov.Common.Logger;
 using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.DI;
-using SPTarkov.Server.Core.Helpers.Server;
 using SPTarkov.Server.Core.Models.Common;
-using SPTarkov.Server.Core.Models.Enums;
 using SPTarkov.Server.Core.Models.Spt.Mod;
 using SPTarkov.Server.Core.Models.Spt.Tables;
 using System.Reflection;
-using SPTarkov.Server.Core.Models.Eft.Common.Tables;
-using SPTarkov.Server.Core.Models.Spt.Config;
-using SPTarkov.Server.Core.Services.Modding.Custom;
 using System.Text.Json;
 
 namespace SpecialSlots_Server;
@@ -20,8 +15,8 @@ public record ModMetadata : IModMetadata
     public string Name { get; init; } = "SpecialSlots";
     public string Author { get; init; } = "jbs4bmx";
     public List<string>? Contributors { get; init; } = null;
-    public SemanticVersioning.Version Version { get; init; } = new("4.1.3");
-    public SemanticVersioning.Range SptVersion { get; init; } = new("~4.1.3");
+    public SemanticVersioning.Version Version { get; init; } = new("5.0.0");
+    public SemanticVersioning.Range SptVersion { get; init; } = new("~5.0.0");
     public List<string>? Incompatibilities { get; init; } = null;
     public Dictionary<string, SemanticVersioning.Range>? ModDependencies { get; init; } = null;
     public string? Url { get; init; } = null;
@@ -30,7 +25,7 @@ public record ModMetadata : IModMetadata
 }
 
 [Injectable(TypePriority = OnLoadOrder.Preload + 1)]
-public class SpecialSlotsServer(SptLogger<SpecialSlotsServer> logger, TemplateTable templateTable, ModHelper modHelper) : IOnLoad
+public class SpecialSlotsServer(SptLogger<SpecialSlotsServer> logger, TemplateTable templateTable) : IOnLoad
 {
     public Task OnLoadAsync(CancellationToken cancellationToken)
     {
@@ -67,9 +62,18 @@ public class SpecialSlotsServer(SptLogger<SpecialSlotsServer> logger, TemplateTa
 
         List<MongoId> IdList = [];
 
-        var defaultPockets = items.GetValueOrDefault(ItemTpl.POCKETS_1X4_SPECIAL);
-        var altPockets = items.GetValueOrDefault(ItemTpl.POCKETS_1X4_TUE);
-        var svmPockets = items.GetValueOrDefault(new MongoId(svmId));
+        // (Slot) Default Inventory >> Pockets: 55d72a274bdc2de3098b456c (Filters to 557596e64bdc2dc2118b4571)
+        // (Item) Pockets Large (5@ 1hx2v): 5af99e9186f7747c447120b8
+        // (Item) Pockets 1x4 (4@ 1hx1v): 557ffd194bdc2d28148b457f
+        // (Item) Pockets 2x3 (1@ 1hx3v + 3@ 2hx3v + 1@ 1hx3v): 64cbd95a29b9b4283e216ff5
+        // (Item) Pockets 1x3 (5@ 1hx3v): 60c7272c204bc17802313365
+        // (Item) Pockets 1x4 TUE (1@ 1hx1v + 2@ 1hx2v + 1@ 1hx1v)(Slots x 3): 65e080be269cbd5c5005e529
+        // (Item) Pockets 1x4 with special slots (4@ 1hx1v) (Slots x 3) (Default): 627a4e6b255f7527fb05a0f6
+        // (Node) Pockets: 557596e64bdc2dc2118b4571
+
+        items.TryGetValue(new MongoId("627a4e6b255f7527fb05a0f6"), out var defaultPockets);
+        items.TryGetValue(new MongoId("65e080be269cbd5c5005e529"), out var altPockets);
+        items.TryGetValue(new MongoId(svmId), out var svmPockets);
 
         if (ssConfig.AllItems is bool ModAllItems && ModAllItems)
         {

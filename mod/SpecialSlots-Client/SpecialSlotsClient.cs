@@ -1,29 +1,46 @@
 ﻿using BepInEx;
 using BepInEx.Configuration;
+using BepInEx.Logging;
+using BepInEx.Unity.IL2CPP;
+using EFT;
+using Il2CppInterop.Runtime.Injection;
 using SpecialSlots_Client.Utilities;
-using System;
-using static SpecialSlots_Client.Utilities.VersionChecker;
+using UnityEngine;
+using VersionChecker;
+
+[assembly: TarkovVersion(48982)]
 
 namespace SpecialSlots_Client
 {
-    [BepInPlugin("com.jbs4bmx.specialslots", "SpecialSlots", "4.1.3")]
-    [BepInDependency("com.SPT.core", "4.1.3")]
-    public class SlotsPlugin : BaseUnityPlugin
+    [BepInPlugin("com.jbs4bmx.specialslots", "SpecialSlots", "5.0.0")]
+    [BepInDependency("com.sptushonka.core", "~5.0.0")]
+    public class SlotsPlugin : BasePlugin
     {
-        public const int TarkovVersion = 40743;
         public static SlotsPlugin Instance { get; private set; }
         public ConfigEntry<bool> Enable { get; private set; }
         public ConfigEntry<int> FramesToWait { get; private set; }
 
-        private void Awake()
+        internal static ManualLogSource? Logger { get; set; }
+
+        internal static bool IsRaid(GameWorld gameWorld)
         {
+            return gameWorld != null && (Comfort.Common.Singleton<IBotGame>.Instantiated
+                || (gameWorld.TryCast<HideoutGameWorld>() == null && gameWorld.TryCast<NarrateGameWorld>() == null));
+        }
+
+        public override void Load()
+        {
+            Logger = Log;
+
             // Verify EFT version is correct.
-            if (!VersionChecker.CheckEftVersion(Logger, Info, Config))
+            if (!TarkovVersion.CheckEftVersion(Logger, MetadataHelper.GetMetadata(this), Config))
             {
-                throw new Exception("Invalid EFT Version");
+                return;
             }
 
             SlotsPlugin.Instance = this;
+            ClassInjector.RegisterTypeInIl2Cpp<SlotsBehaviour>();
+
             Enable = Config.Bind<bool>(
                 "General",
                 "Enable",
@@ -54,6 +71,44 @@ namespace SpecialSlots_Client
             );
 
             new SlotItemViewPatch().Enable();
+        }
+    }
+
+    public class SlotsBehaviour : MonoBehaviour
+    {
+        private sealed class ScheduledAction
+        {
+            public ScheduledAction(Action callback, int framesRemaining)
+            {
+                Callback = callback;
+                FramesRemaining = framesRemaining;
+            }
+
+            public Action Callback { get; }
+            public int FramesRemaining { get; set; }
+        }
+
+        private readonly List<ScheduledAction> _scheduledActions = new();
+
+        public SlotsBehaviour(IntPtr ptr) : base(ptr) { }
+
+        public void Schedule(Action callback, int framesToWait)
+        {
+            _scheduledActions.Add(new ScheduledAction(callback, framesToWait));
+        }
+
+        private void Update()
+        {
+            for (var i = _scheduledActions.Count - 1; i >= 0; i--)
+            {
+                var scheduledAction = _scheduledActions[i];
+                scheduledAction.FramesRemaining--;
+                if (scheduledAction.FramesRemaining <= 0)
+                {
+                    _scheduledActions.RemoveAt(i);
+                    scheduledAction.Callback();
+                }
+            }
         }
     }
 }

@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="SpecialSlots-Server/SpecialSlots-Server.csproj" />
+  <Project Path="SpecialSlots-Client/SpecialSlots-Client.csproj" />
+</Solution>
